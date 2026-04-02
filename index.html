@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        .tp-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        /* Popup */
+        .tp-popup {
+            display: none;
+            position: absolute;
+            z-index: 1000;
+            top: 100%;
+            right: 0;
+            width: 275px;
+            margin-top: .35rem;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: .375rem;
+            box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .175);
+        }
+
+        /* Arrow */
+        .tp-popup::before {
+            content: "";
+            position: absolute;
+            top: -8px;
+            right: 20px;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-bottom: 8px solid rgba(0, 0, 0, .15);
+        }
+
+        .tp-popup::after {
+            content: "";
+            position: absolute;
+            top: -7px;
+            right: 20px;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 7px solid #8ba58c;
+        }
+
+        .tp-popup.show {
+            display: block;
+        }
+
+        /* Header */
+        .tp-header {
+            background: #8ba58c;
+            color: #fff;
+            padding: 4px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .tp-header-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .tp-clock-display {
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+        }
+
+        .tp-body {
+            padding: 8px 10px;
+        }
+
+        .tp-step-label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        /* Grids */
+        .tp-grid {
+            display: grid;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .tp-grid.hg {
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        .tp-grid.mg {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .tp-cell {
+            padding: 8px 5px;
+            border-radius: 4px;
+            text-align: center;
+            background: #f3f3f3;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tp-cell:hover,
+        .tp-cell.sel {
+            background: #8ba58c;
+            color: #fff;
+            border-color: #8ba58c;
+        }
+
+        /* Footer */
+        .tp-footer {
+            display: flex;
+            gap: 6px;
+        }
+
+        .tp-btn-back,
+        .tp-btn-cancel,
+        .tp-btn-now {
+            border: none;
+            border-radius: 4px;
+            padding: 7px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+    </style>
+
+</head>
+
+<body>
+    <div class="container py-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="mb-3">Select Check-in Time</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+
+                        <label class="form-label fw-bold">Check-in Time</label>
+
+                        <div class="tp-wrapper">
+                            <div class="input-group">
+                                <input type="text" id="time-display" class="form-control fw-bold" value="02 : 00 PM"
+                                    readonly onclick="openTP()" style="cursor:pointer;letter-spacing:2px">
+                                <button class="btn btn-outline-secondary" onclick="openTP()">
+                                    <i class="bi bi-clock"></i>
+                                </button>
+                            </div>
+
+                            <div class="tp-popup" id="tp-popup">
+
+                                <div class="tp-header">
+                                    <span class="tp-header-title">Time</span>
+                                    <span class="tp-clock-display" id="tp-disp">02 : 00 PM</span>
+                                </div>
+
+                                <div class="tp-body">
+
+                                    <div id="step-h">
+                                        <div class="tp-step-label">① Select Hour (00–23)</div>
+                                        <div class="tp-grid hg" id="hgrid"></div>
+                                    </div>
+
+                                    <div id="step-m" style="display:none">
+                                        <div class="tp-step-label">② Select Minute</div>
+                                        <div class="tp-grid mg" id="mgrid"></div>
+                                    </div>
+
+                                    <div class="tp-footer">
+                                        <button class="btn btn-sm btn-primary w-100 mx-auto" onclick="setNow()">
+                                            <i class="bi bi-clock-history"></i> Today
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- Time Values --- */
+        let now = new Date();
+        let tpH = now.getHours();
+        let tpM = now.getMinutes();
+
+        function pad(n) { return String(n).padStart(2, "0"); }
+
+        function toAmPm(h, m) {
+            const suf = h >= 12 ? "PM" : "AM";
+            let h12 = h % 12; if (!h12) h12 = 12;
+            return pad(h12) + " : " + pad(m) + " " + suf;
+        }
+
+        /* Hour Grid */
+        const hgrid = document.getElementById("hgrid");
+        for (let h = 0; h < 24; h++) {
+            const c = document.createElement("div");
+            c.className = "tp-cell" + (h === tpH ? " sel" : "");
+            c.textContent = pad(h);
+            c.onclick = () => selectHour(h, c);
+            hgrid.appendChild(c);
+        }
+
+        /* Minute Grid */
+        const minuteValues = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+        const mgrid = document.getElementById("mgrid");
+
+        function buildMinuteGrid() {
+            mgrid.innerHTML = "";
+            minuteValues.forEach(m => {
+                const c = document.createElement("div");
+                c.className = "tp-cell" + (m === tpM ? " sel" : "");
+                c.textContent = pad(tpH) + " : " + pad(m);
+                c.onclick = () => selectMinute(m, c);
+                mgrid.appendChild(c);
+            });
+        }
+
+        /* Select Hour → Show Minutes */
+        function selectHour(h, el) {
+            tpH = h;
+            hgrid.querySelectorAll(".tp-cell").forEach(c => c.classList.remove("sel"));
+            el.classList.add("sel");
+            updateDisplay();
+            buildMinuteGrid();
+
+            stepH.style.display = "none";
+            stepM.style.display = "block";
+            backBtn.style.display = "block";
+        }
+
+        /* Select Minute → Auto-confirm + Close popup */
+        function selectMinute(m, el) {
+            tpM = m;
+
+            mgrid.querySelectorAll(".tp-cell").forEach(c => c.classList.remove("sel"));
+            el.classList.add("sel");
+
+            updateDisplay();
+
+            timeInput.value = toAmPm(tpH, tpM);
+
+            closeTP();
+        }
+
+        /* Display Update */
+        function updateDisplay() {
+            document.getElementById("tp-disp").textContent = toAmPm(tpH, tpM);
+        }
+
+        /* Open Popup */
+        function openTP() {
+            popup.classList.add("show");
+            stepH.style.display = "block";
+            stepM.style.display = "none";
+            backBtn.style.display = "none";
+        }
+
+        /* Close Popup */
+        function closeTP() { popup.classList.remove("show"); }
+
+
+
+        /* Now Button */
+        function setNow() {
+            let n = new Date();
+            tpH = n.getHours();
+            tpM = n.getMinutes();
+
+            timeInput.value = toAmPm(tpH, tpM);
+            updateDisplay();
+
+            closeTP();
+        }
+
+        /* Outside Click Close */
+        document.addEventListener("click", e => {
+            if (popup.classList.contains("show") && !wrapper.contains(e.target)) {
+                closeTP();
+            }
+        });
+
+        /* Init */
+        const popup = document.getElementById("tp-popup");
+        const wrapper = document.querySelector(".tp-wrapper");
+        const timeInput = document.getElementById("time-display");
+        const stepH = document.getElementById("step-h");
+        const stepM = document.getElementById("step-m");
+        const backBtn = document.getElementById("tp-back");
+
+        timeInput.value = toAmPm(tpH, tpM);
+        buildMinuteGrid();
+        updateDisplay();
+    </script>
+</body>
+
+</html>

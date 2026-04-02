@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    /* Wrapper */
+    .tp-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    /* Dropdown-style popup */
+    /* Dropdown popup */
+    .tp-popup {
+      display: none;
+      position: absolute;
+      z-index: 1000;
+      top: 100%;
+      right: 0;
+      /* Align popup to the right */
+      width: 275px;
+      /* Fixed width */
+      margin-top: .35rem;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, .15);
+      border-radius: .375rem;
+      box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .175);
+    }
+
+    /* Arrow pointer */
+    .tp-popup::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      /* Moves arrow above box */
+      right: 20px;
+      /* Arrow position from right */
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 8px solid rgba(0, 0, 0, .15);
+      /* Shadow border */
+    }
+
+    /* White fill arrow (double-layer effect like Bootstrap) */
+    .tp-popup::after {
+      content: "";
+      position: absolute;
+      top: -7px;
+      right: 20px;
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 7px solid #8ba58c;
+    }
+
+    .tp-popup.show {
+      display: block;
+    }
+
+    /* UI Styling */
+    .tp-header {
+      background: #8ba58c;
+      color: #fff;
+      padding: 4px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
+    }
+
+    .tp-header-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .tp-clock-display {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+    }
+
+    .tp-body {
+      padding: 8px 10px 8px 10px;
+    }
+
+    .tp-step-label {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #555;
+    }
+
+    .tp-grid {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .tp-grid.hg {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .tp-grid.mg {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tp-cell {
+      padding: 8px 5px;
+      border-radius: 4px;
+      text-align: center;
+      background: #f3f3f3;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .tp-cell:hover {
+      background: #8ba58c;
+      color: #fff;
+      border-color: #8ba58c;
+    }
+
+    .tp-cell.sel {
+      background: #8ba58c;
+      color: #fff;
+      border-color: #8ba58c;
+    }
+
+    /* Footer Buttons */
+    .tp-footer {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tp-btn-back,
+    .tp-btn-cancel,
+    .tp-btn-ok,
+    .tp-btn-now {
+      border: none;
+      border-radius: 4px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tp-btn-back {
+      background: #6c757d;
+      color: #fff;
+      display: none;
+    }
+
+    .tp-btn-cancel {
+      background: #dc3545;
+      color: #fff;
+    }
+
+    .tp-btn-ok {
+      background: #198754;
+      color: #fff;
+      flex: 1;
+      display: none;
+    }
+
+    .tp-btn-now {
+      background: #fd7e14;
+      color: #fff;
+    }
+
+    .tp-btn-now:hover {
+      background: #e96b00;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container py-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="mb-3">Select Check-in Time</h5>
+        <div class="row g-3">
+          <div class="col-md-4">
+
+            <label class="form-label fw-bold">Check-in Time</label>
+
+            <!-- WRAPPED INSIDE tp-wrapper -->
+            <div class="tp-wrapper">
+
+              <div class="input-group">
+                <input type="text" id="time-display" class="form-control fw-bold" value="02 : 00 PM" readonly
+                  onclick="openTP()" style="cursor:pointer;letter-spacing:2px">
+                <button class="btn btn-outline-secondary" onclick="openTP()">
+                  <i class="bi bi-clock"></i>
+                </button>
+              </div>
+
+              <!-- DROPDOWN STYLE POPUP -->
+              <div class="tp-popup" id="tp-popup">
+
+                <div class="tp-header">
+                  <span class="tp-header-title">Time</span>
+                  <span class="tp-clock-display" id="tp-disp">02 : 00 PM</span>
+                </div>
+
+                <div class="tp-body">
+
+                  <div id="step-h">
+                    <div class="tp-step-label">① Select Hour (00–23)</div>
+                    <div class="tp-grid hg" id="hgrid"></div>
+                  </div>
+
+                  <div id="step-m" style="display:none">
+                    <div class="tp-step-label">② Select Minute</div>
+                    <div class="tp-grid mg" id="mgrid"></div>
+                  </div>
+
+                  <div class="tp-footer">
+                    <button class="tp-btn-back" id="tp-back" onclick="tpBack()">← Back</button>
+                    <button class="tp-btn-now" onclick="setNow()">
+                      <i class="bi bi-clock-history"></i> Now
+                    </button>
+                    <button class="tp-btn-cancel" onclick="closeTP()">Cancel</button>
+                    <button class="tp-btn-ok" id="tp-ok" onclick="confirmTP()">OK</button>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* --- Initial Values (Current Time Default) --- */
+    const now = new Date();
+    let tpH = now.getHours();
+    let tpM = now.getMinutes();
+
+    /* Format Helpers */
+    function pad(n) { return String(n).padStart(2, "0"); }
+
+    function toAmPm(h, m) {
+      const suffix = h >= 12 ? "PM" : "AM";
+      let h12 = h % 12; if (!h12) h12 = 12;
+      return pad(h12) + " : " + pad(m) + " " + suffix;
+    }
+
+    /* Build Hour Grid */
+    const hgrid = document.getElementById("hgrid");
+    for (let h = 0; h < 24; h++) {
+      const c = document.createElement("div");
+      c.className = "tp-cell" + (h === tpH ? " sel" : "");
+      c.textContent = pad(h);
+      c.onclick = () => selectHour(h, c);
+      hgrid.appendChild(c);
+    }
+
+    /* Minute Grid (0–55 step 5) */
+    const minuteValues = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    const mgrid = document.getElementById("mgrid");
+
+    function buildMinuteGrid() {
+      mgrid.innerHTML = "";
+      minuteValues.forEach(m => {
+        const c = document.createElement("div");
+        c.className = "tp-cell" + (m === tpM ? " sel" : "");
+        c.textContent = pad(tpH) + " : " + pad(m);
+        c.onclick = () => selectMinute(m, c);
+        mgrid.appendChild(c);
+      });
+    }
+
+    /* Select Hour */
+    function selectHour(h, el) {
+      tpH = h;
+      hgrid.querySelectorAll(".tp-cell").forEach(c => c.classList.remove("sel"));
+      el.classList.add("sel");
+      updateDisplay();
+      buildMinuteGrid();
+
+      stepH.style.display = "none";
+      stepM.style.display = "block";
+      backBtn.style.display = "block";
+      okBtn.style.display = "block";
+    }
+
+    /* Select Minute */
+    function selectMinute(m, el) {
+      tpM = m;
+      mgrid.querySelectorAll(".tp-cell").forEach(c => c.classList.remove("sel"));
+      el.classList.add("sel");
+      updateDisplay();
+    }
+
+    /* Display Update */
+    function updateDisplay() {
+      document.getElementById("tp-disp").textContent = toAmPm(tpH, tpM);
+    }
+
+    /* Open Popup */
+    function openTP() {
+      document.getElementById("tp-popup").classList.add("show");
+      stepH.style.display = "block";
+      stepM.style.display = "none";
+      backBtn.style.display = "none";
+      okBtn.style.display = "none";
+    }
+
+    /* Close Popup */
+    function closeTP() { document.getElementById("tp-popup").classList.remove("show"); }
+
+    /* Back */
+    function tpBack() {
+      stepM.style.display = "none";
+      stepH.style.display = "block";
+      backBtn.style.display = "none";
+      okBtn.style.display = "none";
+    }
+
+    /* Confirm */
+    function confirmTP() {
+      timeInput.value = toAmPm(tpH, tpM);
+      closeTP();
+    }
+
+    /* NOW Button (Exact Time) */
+    function setNow() {
+      const now = new Date();
+      tpH = now.getHours();
+      tpM = now.getMinutes();
+
+      hgrid.querySelectorAll(".tp-cell").forEach((c, i) => {
+        c.classList.toggle("sel", i === tpH);
+      });
+
+      buildMinuteGrid();
+      updateDisplay();
+
+      timeInput.value = toAmPm(tpH, tpM);
+
+      closeTP();
+    }
+
+    /* Outside Click Close */
+    document.addEventListener("click", (e) => {
+      const popup = document.getElementById("tp-popup");
+      const wrapper = document.querySelector(".tp-wrapper");
+      if (popup.classList.contains("show") && !wrapper.contains(e.target)) {
+        closeTP();
+      }
+    });
+
+    /* Final Initialization */
+    const timeInput = document.getElementById("time-display");
+    const stepH = document.getElementById("step-h");
+    const stepM = document.getElementById("step-m");
+    const backBtn = document.getElementById("tp-back");
+    const okBtn = document.getElementById("tp-ok");
+
+    timeInput.value = toAmPm(tpH, tpM);
+    buildMinuteGrid();
+    updateDisplay();
+  </script>
+</body>
+
+</html>
